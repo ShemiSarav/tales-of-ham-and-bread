@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tales of Ham &amp; Bread — Watchtower Nine</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-tag">VINTERMARK • WATCHTOWER NINE</span>
+        <h1>Tales of Ham &amp; Bread</h1>
+      </div>
+      <div class="topbar-controls">
+        <button id="sfx-toggle" class="btn-ghost" type="button" title="Toggle Sound Effects">SFX: ON</button>
+        <button id="restart-top" class="btn-ghost hidden" type="button">Restart</button>
+      </div>
+    </header>
+
+    <!-- HUD (hidden on title screen) -->
+    <section id="hud" class="hud hidden" aria-label="Party and Outpost Status">
+      <div class="hud-group">
+        <div class="stat-pill" id="stat-thorne">
+          <span class="stat-label">Capt. Thorne</span>
+          <div class="bar"><div class="bar-fill hp" id="bar-thorne"></div></div>
+          <span class="stat-val" id="val-thorne">14/14</span>
+        </div>
+        <div class="stat-pill" id="stat-saris">
+          <span class="stat-label">Ranger Saris</span>
+          <div class="bar"><div class="bar-fill hp" id="bar-saris"></div></div>
+          <span class="stat-val" id="val-saris">12/12</span>
+        </div>
+        <div class="stat-pill" id="stat-corvin">
+          <span class="stat-label">Scribe Corvin</span>
+          <div class="bar"><div class="bar-fill hp" id="bar-corvin"></div></div>
+          <span class="stat-val" id="val-corvin">10/10</span>
+        </div>
+        <div class="stat-pill" id="stat-gate">
+          <span class="stat-label">Gate Integrity</span>
+          <div class="bar"><div class="bar-fill gate" id="bar-gate"></div></div>
+          <span class="stat-val" id="val-gate">100%</span>
+        </div>
+      </div>
+
+      <div class="ration-group">
+        <button id="btn-use-ham" class="ration-btn" type="button" title="Eat Salt-Cured Ham: +4 HP to all living knights">
+          🍖 Ham <span id="count-ham">x1</span>
+        </button>
+        <div class="ration-badge" title="Rock-hard Rye Bread: usable in combat or events">
+          🥖 Rye Bread <span id="count-bread">x2</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN STAGE -->
+    <main class="stage">
+      <!-- TITLE SCREEN -->
+      <section id="screen-title" class="card title-card">
+        <div class="hero-frame">
+          <img src="assets/trio.jpg" alt="Captain Thorne, Brother-Scribe Corvin, and First Ranger Saris Vale at Watchtower Nine" />
+          <div class="hero-vignette"></div>
+          <div class="hero-caption">
+            <span class="badge">DARK FANTASY MINI-RPG • ~10 MIN</span>
+            <h2>The Ice Steppes Remember.<br />The Gethernot Have Returned.</h2>
+          </div>
+        </div>
+        <div class="title-body">
+          <p>
+            Three leagues shy of <strong>Easgate Forest</strong>, the easternmost knights of Vintermark hold
+            <em>Watchtower Nine</em> with a salt-cured ham, two loaves of weaponized rye bread, and zero reinforcements.
+          </p>
+          <div class="party-preview">
+            <div class="mini-card">
+              <strong>Captain Thorne</strong>
+              <span>Shield &amp; Command (+3 STR)</span>
+            </div>
+            <div class="mini-card">
+              <strong>First Ranger Saris Vale</strong>
+              <span>Bow &amp; Recon (+3 DEX)</span>
+            </div>
+            <div class="mini-card">
+              <strong>Brother-Scribe Corvin</strong>
+              <span>Ink, Lore &amp; Rye (+3 INT)</span>
+            </div>
+          </div>
+          <button id="btn-start" class="btn-primary" type="button">Open the Iron Bar &amp; Begin</button>
+        </div>
+      </section>
+
+      <!-- GAMEPLAY SCREEN -->
+      <section id="screen-game" class="card game-card hidden">
+        <div class="scene-visual">
+          <img id="scene-img" src="assets/duo.jpg" alt="Scene illustration" />
+          <div class="scene-vignette"></div>
+          <div id="enemy-banner" class="enemy-banner hidden">
+            <div class="enemy-info">
+              <span class="enemy-name" id="enemy-name">Kragh the Bone-Horn</span>
+              <span class="enemy-hp-text" id="enemy-hp-text">24 / 24 HP</span>
+            </div>
+            <div class="bar enemy-bar"><div class="bar-fill enemy" id="bar-enemy"></div></div>
+          </div>
+          <div class="scene-tag" id="scene-tag">ACT I • WATCHTOWER NINE</div>
+        </div>
+
+        <div class="scene-content">
+          <h2 id="scene-title">The Cold Pantry</h2>
+          <div id="scene-text" class="scene-text"></div>
+
+          <!-- D20 Roll Result Banner -->
+          <div id="dice-box" class="dice-box hidden" aria-live="polite">
+            <div class="d20-die" id="d20-die">20</div>
+            <div class="dice-detail">
+              <div class="dice-headline" id="dice-headline">Rolling...</div>
+              <div class="dice-sub" id="dice-sub"></div>
+            </div>
+          </div>
+
+          <!-- Choices -->
+          <div id="choices" class="choices"></div>
+        </div>
+      </section>
+
+      <!-- ENDING / CHRONICLE SCREEN -->
+      <section id="screen-end" class="card end-card hidden">
+        <div class="hero-frame">
+          <img id="end-img" src="assets/trio.jpg" alt="Ending scene" />
+          <div class="hero-vignette"></div>
+          <div class="hero-caption">
+            <span class="badge" id="end-badge">CHRONICLE COMPLETE</span>
+            <h2 id="end-title">Live for the Ham</h2>
+          </div>
+        </div>
+        <div class="end-body">
+          <p id="end-summary" class="scene-text"></p>
+          <div class="chronicle-box">
+            <div class="chronicle-header">
+              <span>Brother-Scribe Corvin's Field Ledger</span>
+              <button id="btn-copy-log" class="btn-ghost" type="button">Copy Chronicle</button>
+            </div>
+            <ul id="chronicle-log"></ul>
+          </div>
+          <div class="end-actions">
+            <button id="btn-replay" class="btn-primary" type="button">Defend Watchtower Nine Again</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
