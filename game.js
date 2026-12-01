@@ -137,11 +137,15 @@
       gate: 100,
       ham: 1,
       bread: 2,
-      kraghHp: 24,
-      kraghMax: 24,
-      kraghStunned: false,
-      turn: 1,
+      hasOilFlask: false,
+      hasBlackArrows: false,
       inkTrapUsed: false,
+      sharpenedSteel: false,
+      enemyName: "Gethernot Raiders",
+      enemyHp: 14,
+      enemyMax: 14,
+      enemyStunned: false,
+      turn: 1,
       log: ["Day 41 — Watchtower Nine. Ration count: 1 salt-cured ham, 2 loaves rye bread, 0 reinforcements."],
     };
   }
@@ -170,9 +174,10 @@
     el.btnUseHam.disabled = state.ham <= 0;
 
     if (!el.enemyBanner.classList.contains("hidden")) {
-      const khp = Math.max(0, state.kraghHp);
-      el.enemyHpText.textContent = `${khp} / ${state.kraghMax} HP${state.kraghStunned ? " (STUNNED)" : ""}`;
-      el.barEnemy.style.width = `${(khp / state.kraghMax) * 100}%`;
+      const ehp = Math.max(0, state.enemyHp);
+      el.enemyName.textContent = state.enemyName;
+      el.enemyHpText.textContent = `${ehp} / ${state.enemyMax} HP${state.enemyStunned ? " (STUNNED)" : ""}`;
+      el.barEnemy.style.width = `${(ehp / state.enemyMax) * 100}%`;
     }
   }
 
@@ -239,8 +244,8 @@
     updateHUD();
   }
 
-  // ---------- STORY NODES ----------
-  function startScene1() {
+  // ---------- ACT I: THE COLD PANTRY ----------
+  function startAct1() {
     hideDice();
     renderScene({
       img: "assets/duo.jpg",
@@ -253,57 +258,38 @@
       ],
       choices: [
         {
-          label: "Saris Vale vaults to the parapet to thin their vanguard",
-          meta: "D20 +3 (Ranger DEX) vs DC 11 — Ambush volley before the horn blows",
-          onClick: () => {
-            const r = rollD20(3, 11);
-            showDice(r.d20, 3, 11, "Saris Vale's Volley", r.success);
-            if (r.success) {
-              sfx.crit();
-              state.kraghHp -= r.d20 === 20 ? 6 : 4;
-              addLog(`Saris Vale loosed a freezing volley from the parapet (d20+${r.mod}=${r.total}), dropping two Gethernot scouts.`);
-              startScene2("Saris's arrows punch straight through the blizzard, felling two pale-skinned scouts before a single war-horn can sound.");
-            } else {
-              sfx.fail();
-              state.saris.hp -= 3;
-              addLog(`Saris Vale's bowstring iced over on the parapet (d20+${r.mod}=${r.total}); took 3 frostbite/splinter damage.`);
-              startScene2("The sleet fouls Saris's first draw; a thrown bone-javelin grazes his shoulder (-3 HP) before he drops back behind the timber.");
-            }
-          },
-        },
-        {
           label: "Thorne bars the gate and rallies the watchtower",
-          meta: "D20 +3 (Captain STR) vs DC 10 — Fortify Gate Integrity & brace",
+          meta: "D20 +3 (Captain STR) vs DC 10 — Secure Gate Integrity before the siege",
           onClick: () => {
             const r = rollD20(3, 10);
             showDice(r.d20, 3, 10, "Captain's Barricade", r.success);
             if (r.success) {
               sfx.crit();
-              addLog(`Captain Thorne slammed the iron bar home (d20+${r.mod}=${r.total}), bracing Watchtower Nine for impact.`);
-              startScene2("Thorne's boots crack the frost as he drives the oak wedge under the gate. The watchtower groans—and holds.");
+              addLog(`Thorne slammed the iron bar home (d20+${r.mod}=${r.total}), bracing Watchtower Nine.`);
+              startAct2("Thorne's boots crack the frost as he drives the oak wedge under the gate. The watchtower groans—and holds.");
             } else {
               sfx.fail();
-              state.gate -= 15;
-              addLog(`A Gethernot boulder clipped the palisade before the bar locked (Gate -15%).`);
-              startScene2("A fist-sized stone tears through the upper shutter before the bar drops—Gate Integrity drops by 15%.");
+              state.gate -= 10;
+              addLog(`A Gethernot boulder clipped the palisade before the bar locked (Gate -10%).`);
+              startAct2("A fist-sized stone tears through the upper shutter before the bar drops—Gate Integrity drops by 10%.");
             }
           },
         },
         {
           label: "Corvin checks the Eastern Marches Manual for Gethernot weaknesses",
-          meta: "D20 +3 (Scribe INT) vs DC 11 — Unlock tactical advantage",
+          meta: "D20 +3 (Scribe INT) vs DC 11 — Unlock +2 tactical bonus against bone armor",
           onClick: () => {
             const r = rollD20(3, 11);
             showDice(r.d20, 3, 11, "Scribe's Lore", r.success);
             if (r.success) {
               sfx.crit();
               state.inkTrapUsed = true;
-              addLog(`Corvin found an ancient weakness in the ledger (d20+${r.mod}=${r.total}): Gethernot bone-armor shatters under blunt impact.`);
-              startScene2("Corvin flips through frozen parchment: <em>\"Boiled bone! They're brittle in sub-zero wind—blunt force and fire will crack them like dry ice!\"</em>");
+              addLog(`Corvin uncovered a weakness in the ledger (d20+${r.mod}=${r.total}): Gethernot bone-armor shatters under blunt force.`);
+              startAct2("Corvin flips through frozen parchment: <em>\"Boiled bone! In sub-zero wind it's brittle—blunt force and fire will crack it like dry ice!\"</em>");
             } else {
               sfx.fail();
-              addLog(`Corvin's manual mostly contained old tax receipts (d20+${r.mod}=${r.total}).`);
-              startScene2("Corvin squints at three pages of obsolete grain tariffs before snapping the book shut. <em>\"The manual is useless. We improvise.\"</em>");
+              addLog(`Corvin's manual mostly contained old grain tariffs (d20+${r.mod}=${r.total}).`);
+              startAct2("Corvin squints at three pages of obsolete tax receipts before snapping the book shut. <em>\"The manual is useless. We improvise.\"</em>");
             }
           },
         },
@@ -311,105 +297,334 @@
     });
   }
 
-  function startScene2(introNote) {
-    sfx.horn();
+  // ---------- ACT II: SCOUT THE ICE STEPPES ----------
+  function startAct2(leadText) {
     renderScene({
-      img: "assets/gethernot.jpg",
-      tag: "ACT II • THE MAMMOTH HORN",
-      title: "Shadows at Easgate",
+      img: "assets/ranger.jpg",
+      tag: "ACT II • EASGATE TREE LINE",
+      title: "Shadows on the Ice Steppes",
       paragraphs: [
-        introNote,
-        "A hollowed mammoth-bone horn bellows across the ice steppes, rattling the mortar between the stones. Out of the blizzard strides <strong>Kragh the Bone-Horn</strong>—eight feet of scarred pale muscle and frost-bound fury, hoisting a notched iron cleaver.",
-        "Behind him, the outer palisade splinters under a hurled boulder. Corvin clutches a rock-hard loaf of rye bread in one hand and his ink-knife in the other.",
+        leadText,
+        "Through the narrow arrow slit, torches flicker at the edge of <strong>Easgate Forest</strong>. Saris Vale spots a wrecked supply sled half-buried in a snowdrift fifty paces outside the palisade.",
+        "<em>\"That's the ridge scouts' sled,\"</em> Saris mutters, nocking an arrow. <em>\"Give me sixty seconds—I can salvage their black-iron quiver or the oil cask before the main pack arrives.\"</em>",
       ],
       choices: [
         {
-          label: "Hurl a Rye Bread loaf to bait & stun the charging vanguard",
-          meta: state.bread > 0 ? `Uses 1 Rye Bread (Remaining: ${state.bread}) — Guaranteed Stun on Kragh!` : "Out of Rye Bread",
-          disabled: state.bread <= 0,
+          label: "Saris sprints the snowdrift to salvage the Black-Iron Quiver",
+          meta: "D20 +3 (Ranger DEX) vs DC 11 — Gain +3 Bow Damage for the siege",
           onClick: () => {
-            hideDice();
-            state.bread -= 1;
-            state.kraghStunned = true;
-            sfx.hit();
-            addLog("Corvin hurled a rock-hard loaf of rye bread straight into Kragh's teeth, stunning the brute.");
-            startCombat("Kragh catches the ancient rye loaf square in the jaw. A molar cracks louder than thunder—the brute reels backward, stunned!");
+            const r = rollD20(3, 11);
+            showDice(r.d20, 3, 11, "Steppes Salvage", r.success);
+            if (r.success) {
+              sfx.crit();
+              state.hasBlackArrows = true;
+              addLog(`Saris Vale recovered Black-Iron Arrows from the wrecked sled (d20+${r.mod}=${r.total}).`);
+              startAct3Prep("Saris slides back through the postern gate with a quiver of heavy black-iron bodkins—armor-piercing and frost-forged.");
+            } else {
+              sfx.fail();
+              state.saris.hp -= 3;
+              addLog(`A Gethernot hound-javeliner grazed Saris at the sled (-3 HP).`);
+              startAct3Prep("A bone-javelin clips Saris's shoulder (-3 HP) as he dives back through the gate empty-handed.");
+            }
           },
         },
         {
-          label: "Hold the doorway—meet Kragh steel-to-cleaver",
-          meta: "Enter direct combat at Watchtower Nine",
+          label: "Saris grabs the Fire-Oil Flask & sets a tripwire",
+          meta: "D20 +3 (Ranger DEX) vs DC 10 — Gain Fire-Oil Flask (10 AoE dmg)",
+          onClick: () => {
+            const r = rollD20(3, 10);
+            showDice(r.d20, 3, 10, "Oil Salvage", r.success);
+            if (r.success) {
+              sfx.crit();
+              state.hasOilFlask = true;
+              addLog(`Saris Vale salvaged a Fire-Oil Flask from the ridge sled (d20+${r.mod}=${r.total}).`);
+              startAct3Prep("Saris returns grinning with a stoppered Fire-Oil Flask. <em>\"Wait till the bastards bunch up at the gate.\"</em>");
+            } else {
+              sfx.fail();
+              state.saris.hp -= 2;
+              addLog(`The oil cask cracked on the ice; Saris took 2 frost-burn damage retreating.`);
+              startAct3Prep("The frozen cask shatters on the rocks; Saris scrambles back bruised and frostbitten (-2 HP).");
+            }
+          },
+        },
+        {
+          label: "Stay behind the wall—preserve strength for the first wave",
+          meta: "Safe choice — No roll, full HP",
           onClick: () => {
             hideDice();
-            addLog("The knights stepped into the breach to face Kragh the Bone-Horn.");
-            startCombat("Thorne steps into the breached threshold, longsword raised. <em>\"If we live, we eat the ham. If we die, the bastards choke on the bread.\"</em>");
+            addLog("The knights held position behind the palisade rather than risking the snowdrift.");
+            startAct3Prep("Thorne shakes his head. <em>\"Dead rangers don't shoot. Stay on the wall.\"</em>");
           },
         },
       ],
     });
   }
 
-  function startCombat(leadText) {
+  // ---------- ACT III: WAVE 1 — GETHERNOT RAIDERS ----------
+  function startAct3Prep(leadText) {
+    sfx.horn();
+    state.enemyName = "Gethernot Raiders (Vanguard)";
+    state.enemyHp = 14;
+    state.enemyMax = 14;
+    state.enemyStunned = false;
+    state.turn = 1;
+    startWave1(leadText + " A pair of <strong>Gethernot Raiders</strong> burst out of the blizzard, slamming axes into the outer palisade!");
+  }
+
+  function startWave1(leadText) {
     if (allFallen() || state.gate <= 0) {
       triggerEnding("fallen");
       return;
     }
-    if (state.kraghHp <= 0) {
+    if (state.enemyHp <= 0) {
+      startAct4Breather();
+      return;
+    }
+
+    renderScene({
+      img: "assets/trio.jpg",
+      tag: `ACT III • OUTER PALISADE (TURN ${state.turn})`,
+      title: "First Wave: Gethernot Raiders",
+      showEnemy: true,
+      paragraphs: [
+        leadText,
+        state.enemyStunned
+          ? "The Raiders are <strong>STUNNED</strong> in the snowdrift!"
+          : "Two pale-skinned Raiders hack at the frost-rimmed gate timbers.",
+      ],
+      choices: [
+        {
+          label: "Captain Thorne: Overhead Longsword Cleave",
+          meta: state.thorne.alive ? "D20 +3 (STR) vs DC 10 — Deals 5–7 damage" : "Thorne has fallen",
+          disabled: !state.thorne.alive,
+          onClick: () => resolveWave1("thorne"),
+        },
+        {
+          label: `Saris Vale: Legolas Parapet Shot${state.hasBlackArrows ? " (Black-Iron +3 dmg)" : ""}`,
+          meta: state.saris.alive ? "D20 +3 (DEX) vs DC 10 — Deals piercing damage" : "Saris has fallen",
+          disabled: !state.saris.alive,
+          onClick: () => resolveWave1("saris"),
+        },
+        ...(state.hasOilFlask
+          ? [
+              {
+                label: "Hurl the Fire-Oil Flask into the Raiders!",
+                meta: "Guaranteed 10 Fire Damage + Stun (Consumes Oil Flask)",
+                onClick: () => resolveWave1("oil"),
+              },
+            ]
+          : []),
+        {
+          label: "Corvin: Hurl a Rye Bread Loaf from the parapet",
+          meta: state.corvin.alive && state.bread > 0 ? `Uses 1 Rye Bread (Remaining: ${state.bread}) — Guaranteed 5 dmg + Stun` : "No Rye Bread / Corvin fallen",
+          disabled: !state.corvin.alive || state.bread <= 0,
+          onClick: () => resolveWave1("bread"),
+        },
+      ],
+    });
+  }
+
+  function resolveWave1(action) {
+    let summary = "";
+    if (action === "oil") {
+      hideDice();
+      state.hasOilFlask = false;
+      state.enemyHp -= 10;
+      state.enemyStunned = true;
+      sfx.crit();
+      summary = "The Fire-Oil Flask detonates in a roar of blue-orange flame—10 damage, leaving the Raiders blinded and screaming!";
+      addLog("Saris ignited the Gethernot Raiders with salvaged Fire-Oil (10 dmg, Stunned).");
+    } else if (action === "bread") {
+      hideDice();
+      state.bread -= 1;
+      state.enemyHp -= 5;
+      state.enemyStunned = true;
+      sfx.hit();
+      summary = "Corvin drops a frozen rye loaf straight onto the lead Raider's skull—5 damage and an instant concussion!";
+      addLog("Corvin concussed a Gethernot Raider with stale rye bread (5 dmg, Stunned).");
+    } else if (action === "thorne") {
+      const r = rollD20(3, 10);
+      showDice(r.d20, 3, 10, "Thorne's Cleave", r.success);
+      if (r.success) {
+        const dmg = r.d20 === 20 ? 9 : 5 + Math.floor(Math.random() * 3);
+        state.enemyHp -= dmg;
+        sfx.crit();
+        summary = `Thorne leans over the parapet and cleaves deep for ${dmg} damage.`;
+      } else {
+        sfx.fail();
+        summary = "Thorne's blade sparks off a Raider's boiled-bone shoulder guard.";
+      }
+    } else if (action === "saris") {
+      const r = rollD20(3, 10);
+      showDice(r.d20, 3, 10, "Saris Vale's Volley", r.success);
+      if (r.success) {
+        const bonus = state.hasBlackArrows ? 3 : 0;
+        const dmg = (r.d20 === 20 ? 8 : 5 + Math.floor(Math.random() * 2)) + bonus;
+        state.enemyHp -= dmg;
+        sfx.crit();
+        summary = `Saris's arrow punches straight through bone-plate for ${dmg} damage.`;
+      } else {
+        sfx.fail();
+        summary = "Saris's shot whistles past in the crosswind.";
+      }
+    }
+
+    if (state.enemyHp <= 0) {
+      updateHUD();
+      addLog("Wave 1 defeated: Gethernot Raiders fell outside the palisade.");
+      startAct4Breather();
+      return;
+    }
+
+    if (state.enemyStunned) {
+      state.enemyStunned = false;
+      summary += " The Raiders stagger, unable to strike the gate.";
+    } else {
+      state.gate -= 15;
+      const hit = damageRandomLiving(2);
+      sfx.hit();
+      summary += ` The Raiders slam their axes into the timber (Gate -15%)${hit ? ` and nick <strong>${hit.name}</strong> for 2 damage` : ""}.`;
+    }
+
+    state.turn += 1;
+    updateHUD();
+    if (allFallen() || state.gate <= 0) {
+      triggerEnding("fallen");
+    } else {
+      startWave1(summary);
+    }
+  }
+
+  // ---------- ACT IV: THE INNER COURTYARD (BREATHER) ----------
+  function startAct4Breather() {
+    hideDice();
+    renderScene({
+      img: "assets/duo.jpg",
+      tag: "ACT IV • EYE OF THE STORM",
+      title: "The Inner Courtyard",
+      paragraphs: [
+        "The first wave collapses into the snow. For ten quiet heartbeats, only the wind howls off the Vintermark steppes.",
+        "Then a <strong>mammoth-bone war horn</strong> bellows from the dark pines of Easgate—deeper, heavier, shaking icicles off the roof. <strong>Kragh the Bone-Horn</strong> is coming.",
+        "You have one moment before the final breach.",
+      ],
+      choices: [
+        {
+          label: "Sharpen steel & mend the gate braces (Thorne)",
+          meta: "Gate Integrity +20% & +1 bonus damage on Thorne's strikes",
+          onClick: () => {
+            state.gate = Math.min(100, state.gate + 20);
+            state.sharpenedSteel = true;
+            sfx.heal();
+            addLog("Thorne reinforced the gate (+20%) and whetted the steel.");
+            startAct5Boss("Thorne wedges fresh timber into the gate (+20%) and runs a whetstone down his edge.");
+          },
+        },
+        {
+          label: "Carve a slice of the Salt-Cured Ham together",
+          meta: state.ham > 0 ? "Uses 1 Ham — Heals ALL living knights +5 HP" : "Out of Ham",
+          disabled: state.ham <= 0,
+          onClick: () => {
+            state.ham -= 1;
+            sfx.heal();
+            for (const k of ["thorne", "saris", "corvin"]) {
+              if (state[k].alive) state[k].hp = Math.min(state[k].max, state[k].hp + 5);
+            }
+            addLog("The knights shared the salt-cured ham (+5 HP to all living defenders).");
+            startAct5Boss("Warm salt and fat restore feeling to frozen fingers (+5 HP to all). <em>\"Now we fight,\"</em> Thorne growls.");
+          },
+        },
+        {
+          label: "Corvin reads a dark-humored verse from the Field Ledger",
+          meta: "Restores +2 HP to all & grants +2 INT lore bonus if not yet unlocked",
+          onClick: () => {
+            sfx.heal();
+            state.inkTrapUsed = true;
+            for (const k of ["thorne", "saris", "corvin"]) {
+              if (state[k].alive) state[k].hp = Math.min(state[k].max, state[k].hp + 2);
+            }
+            addLog("Corvin read from the Field Ledger, steadying the crew (+2 HP & Lore bonus).");
+            startAct5Boss("Corvin clears his throat: <em>\"'And if they breach the pantry, let them choke on the rye.'\"</em> Even Saris cracks a smile (+2 HP).");
+          },
+        },
+      ],
+    });
+  }
+
+  // ---------- ACT V: BOSS FIGHT — KRAGH THE BONE-HORN ----------
+  function startAct5Boss(leadText) {
+    sfx.horn();
+    state.enemyName = "Kragh the Bone-Horn (Boss)";
+    state.enemyHp = 24;
+    state.enemyMax = 24;
+    state.enemyStunned = false;
+    state.turn = 1;
+    renderBossTurn(
+      leadText +
+        " The outer palisade splinters! <strong>Kragh the Bone-Horn</strong>—eight feet of scarred pale muscle and notched iron—strides into the torchlight."
+    );
+  }
+
+  function renderBossTurn(leadText) {
+    if (allFallen() || state.gate <= 0) {
+      triggerEnding("fallen");
+      return;
+    }
+    if (state.enemyHp <= 0) {
       triggerVictoryEnding();
       return;
     }
 
-    const extraBlunt = state.inkTrapUsed ? " (+2 Lore Bonus!)" : "";
+    const extraBlunt = state.inkTrapUsed ? " (+2 Lore!)" : "";
 
     renderScene({
       img: "assets/gethernot.jpg",
-      tag: `ACT III • THE BREACH (TURN ${state.turn})`,
-      title: "Clash with Kragh the Bone-Horn",
+      tag: `ACT V • FINAL STAND (TURN ${state.turn})`,
+      title: "Kragh the Bone-Horn",
       showEnemy: true,
       paragraphs: [
         leadText,
-        state.kraghStunned
-          ? "<strong>Kragh is STUNNED</strong>—he cannot counterattack this turn!"
-          : "Kragh hefts his iron cleaver, frost steaming off his shoulders as more Gethernot press against the broken gate.",
+        state.enemyStunned
+          ? "<strong>Kragh is STUNNED</strong>—he cannot swing his cleaver this turn!"
+          : "Kragh hefts his massive iron cleaver, frost steaming off his shoulders.",
       ],
       choices: [
         {
-          label: "Captain Thorne: Heavy Shield-Bash & Cleave",
+          label: `Captain Thorne: Shield-Bash & Cleave${state.sharpenedSteel ? " (+1)" : ""}`,
           meta: state.thorne.alive ? "D20 +3 (STR) vs DC 11 — Deals 6–9 damage" : "Thorne has fallen",
           disabled: !state.thorne.alive,
-          onClick: () => resolveCombatTurn("thorne"),
+          onClick: () => resolveBossTurn("thorne"),
         },
         {
-          label: "First Ranger Saris Vale: Legolas Knee-Shot",
-          meta: state.saris.alive ? "D20 +3 (DEX) vs DC 11 — Deals 5–8 piercing damage" : "Saris has fallen",
+          label: `First Ranger Saris Vale: Legolas Knee-Shot${state.hasBlackArrows ? " (Black-Iron +3)" : ""}`,
+          meta: state.saris.alive ? "D20 +3 (DEX) vs DC 11 — Deals 5–11 piercing damage" : "Saris has fallen",
           disabled: !state.saris.alive,
-          onClick: () => resolveCombatTurn("saris"),
+          onClick: () => resolveBossTurn("saris"),
         },
         {
           label: `Brother-Scribe Corvin: Stale Rye Bludgeon & Ink-Knife${extraBlunt}`,
           meta: state.corvin.alive
             ? state.bread > 0
-              ? `D20 +${state.inkTrapUsed ? 5 : 3} vs DC 10 — Uses 1 Rye Bread to crack bone armor (8 dmg + Stun)`
+              ? `D20 +${state.inkTrapUsed ? 5 : 3} vs DC 10 — Uses 1 Rye Bread (8 dmg + Stun)`
               : `D20 +${state.inkTrapUsed ? 5 : 3} vs DC 12 — Ink-knife strike (4 dmg)`
             : "Corvin has fallen",
           disabled: !state.corvin.alive,
-          onClick: () => resolveCombatTurn("corvin"),
+          onClick: () => resolveBossTurn("corvin"),
         },
       ],
     });
   }
 
-  function resolveCombatTurn(actor) {
+  function resolveBossTurn(actor) {
     let summary = "";
     if (actor === "thorne") {
       const r = rollD20(3, 11);
       showDice(r.d20, 3, 11, "Thorne's Cleave", r.success);
       if (r.success) {
-        const dmg = r.d20 === 20 ? 10 : 6 + Math.floor(Math.random() * 3);
-        state.kraghHp -= dmg;
+        const dmg = (r.d20 === 20 ? 10 : 6 + Math.floor(Math.random() * 3)) + (state.sharpenedSteel ? 1 : 0);
+        state.enemyHp -= dmg;
         sfx.crit();
         summary = `Thorne drives his shoulder into Kragh and carves ${dmg} damage across the brute's ribs.`;
-        addLog(`Turn ${state.turn}: Thorne struck Kragh for ${dmg} damage.`);
+        addLog(`Boss Turn ${state.turn}: Thorne struck Kragh for ${dmg} damage.`);
       } else {
         sfx.fail();
         summary = "Kragh bats Thorne's blade aside with a screech of iron.";
@@ -418,11 +633,12 @@
       const r = rollD20(3, 11);
       showDice(r.d20, 3, 11, "Saris Vale's Shot", r.success);
       if (r.success) {
-        const dmg = r.d20 === 20 ? 10 : 5 + Math.floor(Math.random() * 4);
-        state.kraghHp -= dmg;
+        const bonus = state.hasBlackArrows ? 3 : 0;
+        const dmg = (r.d20 === 20 ? 10 : 5 + Math.floor(Math.random() * 4)) + bonus;
+        state.enemyHp -= dmg;
         sfx.crit();
         summary = `Kneeling in the snow, Saris looses a razor-straight shaft for ${dmg} damage right beneath Kragh's collarbone.`;
-        addLog(`Turn ${state.turn}: Saris Vale landed an arrow for ${dmg} damage.`);
+        addLog(`Boss Turn ${state.turn}: Saris Vale landed an arrow for ${dmg} damage.`);
       } else {
         sfx.fail();
         summary = "A gust of blizzard wind deflects Saris's arrow into the pine trunks.";
@@ -436,16 +652,16 @@
       if (r.success) {
         if (usingBread) {
           state.bread -= 1;
-          state.kraghHp -= 8;
-          state.kraghStunned = true;
+          state.enemyHp -= 8;
+          state.enemyStunned = true;
           sfx.crit();
           summary = "Corvin swings the fossilized rye loaf like a warhammer—8 damage, shattering Kragh's shoulder plate and stunning him!";
-          addLog(`Turn ${state.turn}: Corvin shattered Kragh's armor with a loaf of rye bread (8 dmg, Stunned).`);
+          addLog(`Boss Turn ${state.turn}: Corvin shattered Kragh's armor with rye bread (8 dmg, Stunned).`);
         } else {
-          state.kraghHp -= 4;
+          state.enemyHp -= 4;
           sfx.hit();
           summary = "Corvin darts in and drives his ink-knife between Kragh's ribs for 4 damage!";
-          addLog(`Turn ${state.turn}: Corvin stabbed Kragh for 4 damage.`);
+          addLog(`Boss Turn ${state.turn}: Corvin stabbed Kragh for 4 damage.`);
         }
       } else {
         sfx.fail();
@@ -453,15 +669,14 @@
       }
     }
 
-    if (state.kraghHp <= 0) {
+    if (state.enemyHp <= 0) {
       updateHUD();
       triggerVictoryEnding();
       return;
     }
 
-    // Enemy counterattack if not stunned
-    if (state.kraghStunned) {
-      state.kraghStunned = false;
+    if (state.enemyStunned) {
+      state.enemyStunned = false;
       summary += " Kragh shakes off the stun, roaring too late to swing.";
     } else {
       const dmg = 3 + Math.floor(Math.random() * 3);
@@ -480,7 +695,7 @@
     if (allFallen() || state.gate <= 0) {
       triggerEnding("fallen");
     } else {
-      startCombat(summary);
+      renderBossTurn(summary);
     }
   }
 
@@ -548,7 +763,7 @@
     el.screenGame.classList.remove("hidden");
     el.hud.classList.remove("hidden");
     el.restartTop.classList.remove("hidden");
-    startScene1();
+    startAct1();
   });
 
   const restartGame = () => {
@@ -556,7 +771,7 @@
     el.screenEnd.classList.add("hidden");
     el.screenGame.classList.remove("hidden");
     el.hud.classList.remove("hidden");
-    startScene1();
+    startAct1();
   };
 
   el.restartTop.addEventListener("click", restartGame);
